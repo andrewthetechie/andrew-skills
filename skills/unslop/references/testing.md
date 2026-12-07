@@ -4,11 +4,10 @@ Read this file when changing the skill or linter. Run commands from the director
 
 ## Mechanical checks
 
-Run the original self-test and the regression suite:
+Run the linter self-test:
 
 ```bash
 python3 -B scripts/ste-lint.py --selftest
-python3 -B -m unittest discover -s tests -v
 ```
 
 Lint the skill and its references at both sentence limits:
@@ -18,22 +17,26 @@ python3 -B scripts/ste-lint.py --max-words 20 SKILL.md references/asd-ste100.md 
 python3 -B scripts/ste-lint.py --max-words 25 SKILL.md references/asd-ste100.md references/testing.md
 ```
 
-Review every finding using the completion criteria in `SKILL.md`. Parser tests cover quoted spans, inline code, line wrapping, source positions, and exit status.
+Do not lint `references/examples.md` as clean prose because its before-blocks contain deliberate anti-patterns.
 
-## Rewrite checks
+Review every finding using the completion criteria in `SKILL.md`.
 
-Use [the rewrite cases](../tests/rewrite-cases.json) to evaluate the skill's behavior. Each case gives a request, required properties, and one acceptable response.
+## Manual rewrite checks
 
-1. Apply the skill to each case's request. Record the actual response before comparing it with the example.
-2. Check every required property. Accept other wording when it preserves meaning and follows the skill.
-3. Rewrite the actual response once more with the same audience and constraints. Check that acceptable prose stays unchanged.
-4. Record failures, retained fidelity exceptions, and the evaluation method.
+Test skill changes against a representative set of passages:
 
-For explanations of edits, apply the second pass to the revised prose only. Preserve the original column as quoted source text.
+1. A technical procedure with passive voice, phrasal verbs, semicolons, and sentences over 20 words.
+2. A passage with structural AI tells: `not X, but Y`, a one-line closer, a staged run-up, and a fake objection.
+3. A short thread reply that buries the decision after redundant diagnosis.
+4. Clean controlled English with a protected modal perfect (`may not have failed`) and inline code.
+5. An informal rant with fragments, lowercase, and one stock AI word.
 
-Treat technical terms in these cases as familiar to the specified audience. A lint pass alone does not establish rewrite quality.
+For each case, check four properties:
 
-A review by the same agent is a manual check. Report independent model evaluations separately, including the model and number of runs.
+1. Every source fact, number, date, quote, requirement level, and uncertainty stays intact.
+2. Every applicable `STE` rule and Tier 1 unslop rule passes.
+3. Rewriting the output a second time with the same constraints leaves acceptable prose unchanged.
+4. Clean input returns unchanged.
 
 ## Parser limits
 

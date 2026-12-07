@@ -32,8 +32,20 @@ RULES = [
      re.compile(r"\b(spin(?:ning|s)? up|spun up|reach(?:ing|es|ed)? out|div(?:e|es|ing|ed) into|dove into|kick(?:ing|s|ed)? off|circl(?:e|es|ing|ed) back|touch(?:ing|es|ed)? base|tak(?:e|es|ing|en) off|took off)\b", re.I),
      "Selected phrasal-verb pattern. Use a single plain verb when it preserves the meaning."),
     ("marketing-adjective", "advisory",
-     re.compile(r"\b(seamless(?:ly)?|robust(?:ly)?|powerful(?:ly)?|cutting-edge|effortless(?:ly)?|blazing[- ]fast|world-class|state-of-the-art|game-chang(?:ing|er))\b", re.I),
+     re.compile(r"\b(seamless(?:ly)?|robust(?:ly)?|powerful(?:ly)?|cutting-edge|effortless(?:ly)?|blazing[- ]fast|world-class|state-of-the-art|game-chang(?:ing|er)|breathtaking|groundbreaking|must-visit|stunning|nestled)\b", re.I),
      "Possible unsupported modifier. Keep literal technical terms; otherwise use a supported fact or remove the modifier."),
+    ("dash-connector", "advisory",
+     re.compile(r"—|[ \t]+(?:–|--)[ \t]+"),
+     "Dash connector in prose. Replace with a period or comma, unless a writing sample requires dashes."),
+    ("ai-vocabulary", "advisory",
+     re.compile(r"\b(delv(?:e|es|ed|ing)|tapestry|testament|underscor(?:e|es|ed|ing)|pivotal|fostering|interplay|vibrant|garner(?:s|ed|ing)?|showcas(?:e|es|ed|ing)|crucial|additionally|meticulous(?:ly)?|deep dive|intricat(?:e|ely)|intricacies)\b", re.I),
+     "Stock AI vocabulary. Replace decorative use with a plain word."),
+    ("copula-inflation", "advisory",
+     re.compile(r"\b(?:serves?|served|stands?|stood|functions?|functioned|operates?|operated)\s+as\b|\bboasts?\b", re.I),
+     "Possible copula inflation. Use 'is', 'are', or 'has' when meaning stays intact."),
+    ("filler-or-staging", "advisory",
+     re.compile(r"\b(in order to|due to the fact that|it is important to note that|at its core|the real question is|what really matters|here's the thing|let's dive in|without further ado|that is the real win|let that sink in|read that again|that distinction matters|here's what you need to know|let's break this down|despite these challenges|the future looks bright|i hope this helps|great question|you're absolutely right)\b", re.I),
+     "Filler, staging, or chatbot wrapper. Cut it or state the point directly."),
     ("nominalization", "advisory",
      re.compile(r"\b(perform|performs|performed|conduct|conducts|conducted|carry out|carries out|carried out)\s+(?:a|an|the)\s+\w+(?:tion|sion|ment|ance|ence|ysis)\b", re.I),
      "Action frozen into a noun. Use the verb (analyze, not perform an analysis of)."),
@@ -896,6 +908,18 @@ def selftest():
     # per-file labels
     findings, _ = lint("a; b", filename="x.md")
     assert findings[0]["file"] == "x.md"
+    # dash connectors, stock AI vocabulary, copula inflation, and staging
+    findings, _ = lint(
+        "The policy — announced late — serves as a pivotal testament. "
+        "At its core, it works -- mostly. Let's dive in."
+    )
+    rules = {f["rule"] for f in findings}
+    for expected in ("dash-connector", "ai-vocabulary",
+                     "copula-inflation", "filler-or-staging"):
+        assert expected in rules, expected
+    # numeric en-dash ranges and CLI flags are not dash connectors
+    findings, _ = lint("Pages 1–5 use --max-words in `a -- b` and \"x — y\".")
+    assert not any(f["rule"] == "dash-connector" for f in findings), findings
     print("selftest OK")
 
 
