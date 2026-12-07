@@ -46,6 +46,9 @@ RULES = [
     ("filler-or-staging", "advisory",
      re.compile(r"\b(in order to|due to the fact that|it is important to note that|at its core|the real question is|what really matters|here's the thing|let's dive in|without further ado|that is the real win|let that sink in|read that again|that distinction matters|here's what you need to know|let's break this down|despite these challenges|the future looks bright|i hope this helps|great question|you're absolutely right)\b", re.I),
      "Filler, staging, or chatbot wrapper. Cut it or state the point directly."),
+    ("possessive-own", "advisory",
+     re.compile(r"(?<!\bon )(?<!\bof )\b(?:\w+['’]s|its|their)\s+own\s+\w+", re.I),
+     "Possessive 'own' usually adds nothing. Cut it unless it contrasts a separate item with a shared one."),
     ("nominalization", "advisory",
      re.compile(r"\b(perform|performs|performed|conduct|conducts|conducted|carry out|carries out|carried out)\s+(?:a|an|the)\s+\w+(?:tion|sion|ment|ance|ence|ysis)\b", re.I),
      "Action frozen into a noun. Use the verb (analyze, not perform an analysis of)."),
@@ -727,6 +730,12 @@ def selftest():
     matches = {f["match"].lower() for f in findings}
     assert "take off" in matches, matches
     assert "powerful" in matches, matches
+    findings, _ = lint("Check the token's own expiry. Check its own cache. "
+                       "Their own logs rotate.")
+    own = [f for f in findings if f["rule"] == "possessive-own"]
+    assert len(own) == 3, findings
+    findings, _ = lint("The job runs on its own. It has a mind of its own.")
+    assert not any(f["rule"] == "possessive-own" for f in findings), findings
     # Modal perfect forms must not be tense findings, including negation.
     findings, _ = lint("The request may have failed. It could be a timeout. "
                        "The disk might have filled. "
@@ -1011,4 +1020,5 @@ def main(argv):
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
+
 
